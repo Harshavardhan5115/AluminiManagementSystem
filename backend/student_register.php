@@ -77,11 +77,8 @@ if ($check_email->num_rows > 0) {
 }
 $check_email->close();
 
-/* Start transaction */
-$conn->begin_transaction();
-
+/* Insert into USERS and STUDENTS tables */
 try {
-
     /* Insert into USERS table */
     $user_sql = "INSERT INTO users
         (roll_no, name, email, phone, password, usertype)
@@ -100,9 +97,6 @@ try {
     $u->close();
 
     /* Insert into STUDENTS table */
-    // The students table structure from the SQL dump shows: id, name, roll_no, email, phone, password, graduation_year, degree, department
-    // We'll insert the essential fields and leave optional ones empty
-    
     $student_sql = "INSERT INTO students
         (roll_no, name, email, phone, department, graduation_year)
         VALUES (?, ?, ?, ?, ?, ?)";
@@ -115,12 +109,12 @@ try {
     $s->bind_param("ssssss", $roll_no, $name, $email, $phone, $department, $year);
     
     if (!$s->execute()) {
-        throw new Exception("Failed to insert into students table: " . $s->error);
+        $err = $s->error;
+        $s->close();
+        $conn->query("DELETE FROM users WHERE roll_no = '" . $conn->real_escape_string($roll_no) . "'");
+        throw new Exception("Failed to insert into students table: " . $err);
     }
     $s->close();
-
-    // Commit the transaction
-    $conn->commit();
 
     // Log success
     error_log("Student Registration Success: Roll No: $roll_no, Name: $name, Email: $email");
@@ -131,10 +125,6 @@ try {
     ]);
 
 } catch (Exception $e) {
-
-    // Rollback on error
-    $conn->rollback();
-    
     // Log the error
     error_log("Student Registration Error: " . $e->getMessage());
 
