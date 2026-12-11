@@ -128,7 +128,15 @@ class PgMysqliStmt {
 
     public function execute(): bool {
         try {
-            $stmt = $this->pdo->prepare($this->sql);
+            $sqlToRun = $this->sql;
+            $isInsert = (bool)preg_match('/^\s*INSERT\s+INTO\s+(admins|alumni|alumni_directory|announcements|communities|community_members|community_posts|post_likes|events|event_registrations|funds|jobs|job_applications|mentee_requests|students|users|mentor_requests|password_resets)\b/i', $sqlToRun);
+            $addedReturning = false;
+            if ($isInsert && !preg_match('/\bRETURNING\b/i', $sqlToRun)) {
+                $sqlToRun = rtrim($sqlToRun, " \t\n\r;") . ' RETURNING id';
+                $addedReturning = true;
+            }
+
+            $stmt = $this->pdo->prepare($sqlToRun);
             $values = [];
             foreach ($this->params as $p) {
                 $values[] = $p;
@@ -137,13 +145,14 @@ class PgMysqliStmt {
             $this->affected_rows = $stmt->rowCount();
             $this->conn->affected_rows = $this->affected_rows;
 
-            if (preg_match('/^\s*INSERT\b/i', $this->sql)) {
-                $lastId = $this->conn->safeLastInsertId();
+            if ($addedReturning) {
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                $lastId = isset($row['id']) ? (int)$row['id'] : 0;
                 $this->insert_id = $lastId;
                 $this->conn->insert_id = $lastId;
-            }
-
-            if ($stmt->columnCount() > 0) {
+                $this->result = new PgMysqliResult([]);
+                $this->num_rows = 0;
+            } elseif ($stmt->columnCount() > 0) {
                 $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 $this->result = new PgMysqliResult($rows);
                 $this->num_rows = $this->result->num_rows;
@@ -208,38 +217,24 @@ class PgMysqliCompat {
         return new PgMysqliStmt($this->pdo, $this, $normalized);
     }
 
-    public function safeLastInsertId(): int {
-        $inTx = $this->pdo->inTransaction();
-        try {
-            if ($inTx) {
-                $this->pdo->exec('SAVEPOINT _sp_lastid');
-            }
-            $id = (int)$this->pdo->lastInsertId();
-            if ($inTx) {
-                $this->pdo->exec('RELEASE SAVEPOINT _sp_lastid');
-            }
-            return $id;
-        } catch (Throwable $e) {
-            if ($inTx) {
-                try {
-                    $this->pdo->exec('ROLLBACK TO SAVEPOINT _sp_lastid');
-                } catch (Throwable $ignored) {
-                }
-            }
-            return 0;
-        }
-    }
-
     public function query(string $sql): PgMysqliResult|bool {
         $normalized = $this->normalizeSql($sql);
+        $isInsert = (bool)preg_match('/^\s*INSERT\s+INTO\s+(admins|alumni|alumni_directory|announcements|communities|community_members|community_posts|post_likes|events|event_registrations|funds|jobs|job_applications|mentee_requests|students|users|mentor_requests|password_resets)\b/i', $normalized);
+        $addedReturning = false;
+        if ($isInsert && !preg_match('/\bRETURNING\b/i', $normalized)) {
+            $normalized = rtrim($normalized, " \t\n\r;") . ' RETURNING id';
+            $addedReturning = true;
+        }
         try {
             $stmt = $this->pdo->query($normalized);
             if ($stmt === false) {
                 return false;
             }
             $this->affected_rows = $stmt->rowCount();
-            if (preg_match('/^\s*INSERT\b/i', $normalized)) {
-                $this->insert_id = $this->safeLastInsertId();
+            if ($addedReturning) {
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                $this->insert_id = isset($row['id']) ? (int)$row['id'] : 0;
+                return true;
             }
             if ($stmt->columnCount() > 0) {
                 return new PgMysqliResult($stmt->fetchAll(PDO::FETCH_ASSOC));
