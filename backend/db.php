@@ -138,13 +138,9 @@ class PgMysqliStmt {
             $this->conn->affected_rows = $this->affected_rows;
 
             if (preg_match('/^\s*INSERT\b/i', $this->sql)) {
-                try {
-                    $lastId = (int)$this->pdo->lastInsertId();
-                    $this->insert_id = $lastId;
-                    $this->conn->insert_id = $lastId;
-                } catch (Throwable $e) {
-                    // Table may not have a sequence
-                }
+                $lastId = $this->conn->safeLastInsertId();
+                $this->insert_id = $lastId;
+                $this->conn->insert_id = $lastId;
             }
 
             if ($stmt->columnCount() > 0) {
@@ -212,6 +208,28 @@ class PgMysqliCompat {
         return new PgMysqliStmt($this->pdo, $this, $normalized);
     }
 
+    public function safeLastInsertId(): int {
+        $inTx = $this->pdo->inTransaction();
+        try {
+            if ($inTx) {
+                $this->pdo->exec('SAVEPOINT _sp_lastid');
+            }
+            $id = (int)$this->pdo->lastInsertId();
+            if ($inTx) {
+                $this->pdo->exec('RELEASE SAVEPOINT _sp_lastid');
+            }
+            return $id;
+        } catch (Throwable $e) {
+            if ($inTx) {
+                try {
+                    $this->pdo->exec('ROLLBACK TO SAVEPOINT _sp_lastid');
+                } catch (Throwable $ignored) {
+                }
+            }
+            return 0;
+        }
+    }
+
     public function query(string $sql): PgMysqliResult|bool {
         $normalized = $this->normalizeSql($sql);
         try {
@@ -221,10 +239,7 @@ class PgMysqliCompat {
             }
             $this->affected_rows = $stmt->rowCount();
             if (preg_match('/^\s*INSERT\b/i', $normalized)) {
-                try {
-                    $this->insert_id = (int)$this->pdo->lastInsertId();
-                } catch (Throwable $e) {
-                }
+                $this->insert_id = $this->safeLastInsertId();
             }
             if ($stmt->columnCount() > 0) {
                 return new PgMysqliResult($stmt->fetchAll(PDO::FETCH_ASSOC));
