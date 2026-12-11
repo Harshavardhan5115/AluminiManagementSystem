@@ -306,23 +306,38 @@ $sslmode = $queryParams['sslmode'] ?? 'require';
 $dsn = "pgsql:host=$host;port=$port;dbname=$dbName;sslmode=$sslmode";
 if (!empty($queryParams['options'])) {
     $dsn .= ";options='" . $queryParams['options'] . "'";
-} elseif (strpos($host, '.neon.tech') !== false) {
-    $endpointId = preg_replace('/-pooler$/', '', explode('.', $host)[0]);
-    $dsn .= ";options='endpoint=" . $endpointId . "'";
 }
 
+$pdoOptions = [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+];
+
 try {
-    $pdo = new PDO($dsn, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    $pdo = new PDO($dsn, $user, $pass, $pdoOptions);
     $conn = new PgMysqliCompat($pdo);
 } catch (PDOException $e) {
-    header("Content-Type: application/json");
-    echo json_encode([
-        "status" => false,
-        "message" => "Database connection failed: " . $e->getMessage()
-    ]);
-    exit;
+    // Fallback for older libpq clients (e.g. XAMPP) that lack SNI support
+    if (empty($queryParams['options']) && strpos($host, '.neon.tech') !== false && strpos($e->getMessage(), 'Endpoint ID') !== false) {
+        $endpointId = explode('.', $host)[0];
+        try {
+            $pdo = new PDO($dsn . ";options='endpoint=" . $endpointId . "'", $user, $pass, $pdoOptions);
+            $conn = new PgMysqliCompat($pdo);
+        } catch (PDOException $e2) {
+            header("Content-Type: application/json");
+            echo json_encode([
+                "status" => false,
+                "message" => "Database connection failed: " . $e2->getMessage()
+            ]);
+            exit;
+        }
+    } else {
+        header("Content-Type: application/json");
+        echo json_encode([
+            "status" => false,
+            "message" => "Database connection failed: " . $e->getMessage()
+        ]);
+        exit;
+    }
 }
 ?>
