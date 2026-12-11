@@ -11,8 +11,8 @@ import java.util.concurrent.TimeUnit
 
 object ApiClient {
 
-    // Local PHP server for Android Emulator (use your PC's LAN IP for physical device, or Render URL for production)
-    private const val BASE_URL = "http://10.0.2.2:8081/"
+    // Live Render backend URL
+    private const val BASE_URL = "https://alumni-backend-1ztn.onrender.com/"
 
     @Volatile
     private var _instance: ApiService? = null
