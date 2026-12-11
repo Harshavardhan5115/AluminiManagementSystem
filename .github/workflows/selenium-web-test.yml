@@ -1,0 +1,50 @@
+name: Selenium React Web Test (300 Cases)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  selenium-web-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build React Web App
+        working-directory: frontend/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Start Vite Preview Server
+        working-directory: frontend/web
+        run: |
+          npx vite preview --port 4173 --host 127.0.0.1 &
+          sleep 3
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: Run 300 Selenium Web Test Cases
+        env:
+          WEB_URL: http://127.0.0.1:4173
+        run: python tests/run_selenium_tests.py
+
+      - name: Upload Selenium Excel Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selenium-web-test-results-xlsx
+          path: reports/selenium_web_test_results.xlsx

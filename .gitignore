@@ -11,3 +11,6 @@ backend/.env
 frontend/web/node_modules/
 frontend/web/dist/
 frontend/web/.env
+
+# Test reports
+reports/
