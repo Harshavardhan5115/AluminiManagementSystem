@@ -30,10 +30,10 @@ object ApiClient {
                 logging.setLevel(HttpLoggingInterceptor.Level.BASIC)
 
                 val okHttpClient = OkHttpClient.Builder()
-                    // Reasonable timeouts
-                    .connectTimeout(20, TimeUnit.SECONDS)
-                    .writeTimeout(20, TimeUnit.SECONDS)
-                    .readTimeout(20, TimeUnit.SECONDS)
+                    // 60s timeouts to allow Render free-tier cold starts
+                    .connectTimeout(60, TimeUnit.SECONDS)
+                    .writeTimeout(60, TimeUnit.SECONDS)
+                    .readTimeout(60, TimeUnit.SECONDS)
                     // Connection pooling for faster subsequent requests
                     .connectionPool(ConnectionPool(5, 30, TimeUnit.SECONDS))
                     // Retry on failure
