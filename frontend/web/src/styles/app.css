@@ -581,6 +581,13 @@ button, input, select, textarea {
   color: #334155;
 }
 
+.req-star {
+  color: var(--danger);
+  margin-left: 3px;
+  font-weight: 700;
+  font-size: 0.9em;
+}
+
 .form-control {
   padding: 9px 12px;
   border: 1px solid var(--border);

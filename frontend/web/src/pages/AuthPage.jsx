@@ -53,6 +53,7 @@ export default function AuthPage({ onLogin, notify }) {
             roll_no: form.roll_no,
             name: form.name,
             email: form.email,
+            phone: form.phone,
             year: form.year,
             department: form.department,
             password: form.password,
@@ -175,41 +176,39 @@ export default function AuthPage({ onLogin, notify }) {
           {mode === 'register' && (
             <>
               <div className="form-group">
-                <label>Full Name</label>
+                <label>Full Name<span className="req-star">*</span></label>
                 <input className="form-control" required value={form.name} onChange={setField('name')} placeholder="Enter full name" />
               </div>
               {role !== 'admin' && (
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Roll No</label>
+                    <label>Roll No<span className="req-star">*</span></label>
                     <input className="form-control" required value={form.roll_no} onChange={setField('roll_no')} placeholder="e.g. 192210070" />
                   </div>
                   <div className="form-group">
-                    <label>Department</label>
+                    <label>Department<span className="req-star">*</span></label>
                     <input className="form-control" required value={form.department} onChange={setField('department')} placeholder="e.g. CSE" />
                   </div>
                 </div>
               )}
-              {(role === 'alumni' || role === 'admin') && (
-                <div className="form-group">
-                  <label>Phone</label>
-                  <input className="form-control" required value={form.phone} onChange={setField('phone')} placeholder="Phone number" />
-                </div>
-              )}
+              <div className="form-group">
+                <label>Phone<span className="req-star">*</span></label>
+                <input className="form-control" required value={form.phone} onChange={setField('phone')} placeholder="Phone number" />
+              </div>
               {role === 'student' && (
                 <div className="form-group">
-                  <label>Year</label>
+                  <label>Year<span className="req-star">*</span></label>
                   <input className="form-control" required value={form.year} onChange={setField('year')} placeholder="e.g. 3rd year" />
                 </div>
               )}
               {role === 'alumni' && (
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Graduation Year</label>
+                    <label>Graduation Year<span className="req-star">*</span></label>
                     <input className="form-control" required value={form.graduation_year} onChange={setField('graduation_year')} placeholder="e.g. 2022" />
                   </div>
                   <div className="form-group">
-                    <label>Degree</label>
+                    <label>Degree<span className="req-star">*</span></label>
                     <input className="form-control" required value={form.degree} onChange={setField('degree')} placeholder="e.g. BE / B.Tech" />
                   </div>
                 </div>
@@ -218,18 +217,18 @@ export default function AuthPage({ onLogin, notify }) {
           )}
 
           <div className="form-group">
-            <label>{activePortal.label} Email</label>
+            <label>{activePortal.label} Email<span className="req-star">*</span></label>
             <input type="email" className="form-control" required value={form.email} onChange={setField('email')} placeholder="you@example.com" />
           </div>
 
           {mode !== 'forgot' ? (
             <div className="form-group">
-              <label>Password</label>
+              <label>Password<span className="req-star">*</span></label>
               <input type="password" className="form-control" required value={form.password} onChange={setField('password')} placeholder="••••••••" />
             </div>
           ) : (
             <div className="form-group">
-              <label>New Password</label>
+              <label>New Password<span className="req-star">*</span></label>
               <input type="password" className="form-control" required value={form.new_password} onChange={setField('new_password')} placeholder="Enter new password" />
             </div>
           )}

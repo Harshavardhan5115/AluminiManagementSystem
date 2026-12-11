@@ -12,6 +12,7 @@ error_log("Student Registration Request: " . json_encode($_POST));
 $roll_no     = trim($_POST['roll_no'] ?? '');
 $name        = trim($_POST['name'] ?? '');
 $email       = trim($_POST['email'] ?? '');
+$phone       = trim($_POST['phone'] ?? '');
 $year        = trim($_POST['year'] ?? '');
 $department  = trim($_POST['department'] ?? '');
 $password    = trim($_POST['password'] ?? '');
@@ -83,15 +84,15 @@ try {
 
     /* Insert into USERS table */
     $user_sql = "INSERT INTO users
-        (roll_no, name, email, password, usertype)
-        VALUES (?, ?, ?, ?, ?)";
+        (roll_no, name, email, phone, password, usertype)
+        VALUES (?, ?, ?, ?, ?, ?)";
 
     $u = $conn->prepare($user_sql);
     if (!$u) {
         throw new Exception("Failed to prepare users statement: " . $conn->error);
     }
     
-    $u->bind_param("sssss", $roll_no, $name, $email, $password, $usertype);
+    $u->bind_param("ssssss", $roll_no, $name, $email, $phone, $password, $usertype);
     
     if (!$u->execute()) {
         throw new Exception("Failed to insert into users table: " . $u->error);
@@ -103,15 +104,15 @@ try {
     // We'll insert the essential fields and leave optional ones empty
     
     $student_sql = "INSERT INTO students
-        (roll_no, name, email, department, graduation_year)
-        VALUES (?, ?, ?, ?, ?)";
+        (roll_no, name, email, phone, department, graduation_year)
+        VALUES (?, ?, ?, ?, ?, ?)";
 
     $s = $conn->prepare($student_sql);
     if (!$s) {
         throw new Exception("Failed to prepare students statement: " . $conn->error);
     }
     
-    $s->bind_param("sssss", $roll_no, $name, $email, $department, $year);
+    $s->bind_param("ssssss", $roll_no, $name, $email, $phone, $department, $year);
     
     if (!$s->execute()) {
         throw new Exception("Failed to insert into students table: " . $s->error);
