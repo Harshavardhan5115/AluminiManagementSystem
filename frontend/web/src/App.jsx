@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Calendar,
@@ -12,7 +12,9 @@ import {
   LogOut,
   GraduationCap,
   Menu,
+  Loader2,
 } from 'lucide-react';
+import { subscribeServerWakeup } from './api/client.js';
 import AuthPage from './pages/AuthPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
@@ -36,6 +38,36 @@ const NAV_ITEMS = [
   { id: 'profile', label: 'My Profile', icon: UserCircle },
 ];
 
+function ServerWakeupBanner({ visible }) {
+  const [elapsed, setElapsed] = useState(3);
+
+  useEffect(() => {
+    if (!visible) {
+      setElapsed(3);
+      return;
+    }
+    const id = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [visible]);
+
+  if (!visible) return null;
+  const pct = Math.min(95, Math.round((elapsed / 50) * 100));
+
+  return (
+    <div className="wakeup-banner" role="status" aria-live="polite">
+      <div className="wakeup-banner-row">
+        <Loader2 size={18} className="spin" />
+        <span>
+          <strong>Connecting to server...</strong> Waking up backend ({elapsed}s / ~50s est.). Please stay on!
+        </span>
+      </div>
+      <div className="progress-track" style={{ height: 5, marginTop: 8 }}>
+        <div className="progress-fill" style={{ width: `${pct}%`, transition: 'width 0.5s ease' }} />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [user, setUser] = useState(() => {
     try {
@@ -48,6 +80,9 @@ export default function App() {
   const [page, setPage] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const [serverWaking, setServerWaking] = useState(false);
+
+  useEffect(() => subscribeServerWakeup(setServerWaking), []);
 
   const notify = (message, type = 'info') => {
     setToast({ message, type });
@@ -73,6 +108,7 @@ export default function App() {
   if (!user) {
     return (
       <>
+        <ServerWakeupBanner visible={serverWaking} />
         <AuthPage onLogin={handleLogin} notify={notify} />
         {toast && <div className={`toast ${toast.type}`}>{toast.message}</div>}
       </>
@@ -134,6 +170,8 @@ export default function App() {
           </div>
           <span className="badge badge-primary">{user.roll_no ? `Roll: ${user.roll_no}` : user.usertype}</span>
         </header>
+
+        <ServerWakeupBanner visible={serverWaking} />
 
         <main className="content">
           {page === 'dashboard' && <DashboardPage user={user} onNavigate={setPage} />}

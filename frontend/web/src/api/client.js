@@ -1,5 +1,47 @@
 const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
+let activeRequests = 0;
+let slowTimer = null;
+let isSlow = false;
+const listeners = new Set();
+
+function notifyListeners() {
+  listeners.forEach((fn) => fn(isSlow));
+}
+
+export function subscribeServerWakeup(fn) {
+  listeners.add(fn);
+  fn(isSlow);
+  return () => listeners.delete(fn);
+}
+
+async function trackedFetch(url, options) {
+  activeRequests += 1;
+  if (activeRequests === 1 && !slowTimer) {
+    slowTimer = setTimeout(() => {
+      if (activeRequests > 0) {
+        isSlow = true;
+        notifyListeners();
+      }
+    }, 2500);
+  }
+  try {
+    return await fetch(url, options);
+  } finally {
+    activeRequests = Math.max(0, activeRequests - 1);
+    if (activeRequests === 0) {
+      if (slowTimer) {
+        clearTimeout(slowTimer);
+        slowTimer = null;
+      }
+      if (isSlow) {
+        isSlow = false;
+        notifyListeners();
+      }
+    }
+  }
+}
+
 async function parseResponse(res) {
   const text = await res.text();
   try {
@@ -16,7 +58,7 @@ export async function getJson(endpoint, params = {}) {
       url.searchParams.set(k, String(v));
     }
   });
-  const res = await fetch(url.toString(), { method: 'GET' });
+  const res = await trackedFetch(url.toString(), { method: 'GET' });
   return parseResponse(res);
 }
 
@@ -27,7 +69,7 @@ export async function postForm(endpoint, fields = {}) {
       body.append(k, String(v));
     }
   });
-  const res = await fetch(`${BASE_URL}/${endpoint}`, {
+  const res = await trackedFetch(`${BASE_URL}/${endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

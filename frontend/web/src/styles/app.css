@@ -705,6 +705,38 @@ tr:last-child td {
 .toast.error { background: var(--danger); }
 .toast.success { background: var(--success); }
 
+.wakeup-banner {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+  z-index: 90;
+  font-size: 0.88rem;
+}
+
+.wakeup-banner-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wakeup-inline {
+  width: 100%;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.wakeup-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .empty-state {
   text-align: center;
   padding: 48px 20px;
