@@ -1,15 +1,13 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+# IDE & OS
+.vscode/
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+Thumbs.db
+
+# Backend logs & secrets
+backend/php_errors.log
+backend/.env
+
+# Web frontend
+frontend/web/node_modules/
+frontend/web/dist/
+frontend/web/.env
